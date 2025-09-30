@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAT DOWNLOADR</title>
+  <style>
+    /* Reset and base */
+    body, html {
+      margin: 0; padding: 0; height: 100%;
+      background: black;
+      font-family: monospace;
+      color: #00ff7a;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    /* Loader Screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      user-select: none;
+      color: #00ff7a;
+      font-weight: bold;
+      font-size: 24px;
+      letter-spacing: 4px;
+      transition: opacity 1s ease, transform 1.2s ease;
+    }
+    
+    /* Loader fade out animation */
+    #loader.fade-out {
+      opacity: 0;
+      transform: scale(1.1);
+      pointer-events: none;
+    }
+    
+    /* Spinner circle */
+    .spinner {
+      width: 120px;
+      height: 120px;
+      border: 10px solid rgba(0, 255, 122, 0.2);
+      border-top: 10px solid #00ff7a;
+      border-radius: 50%;
+      animation: spin 2s linear infinite;
+      margin-bottom: 20px;
+      box-shadow: 0 0 20px #00ff7a;
+    }
+    @keyframes spin {
+      to {transform: rotate(360deg);}
+    }
+
+    /* Matrix Background Canvas */
+    #matrix {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      background: black;
+      display: none; /* Hidden initially, shown after loading */
+      opacity: 0;
+      transition: opacity 1.5s ease;
+    }
+    
+    #matrix.fade-in {
+      opacity: 1;
+    }
+
+    /* Real page container */
+    #realPage {
+      position: relative;
+      z-index: 10;
+      max-width: 900px;
+      margin: 120px auto 80px auto; /* extra bottom margin for footer */
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.75);
+      border-radius: 10px;
+      box-shadow: 0 0 25px #00ff7a;
+      color: #aaffaa;
+      font-size: 18px;
+      display: none; /* Hidden initially */
+      min-height: 100vh;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 1.2s ease, transform 1.2s ease;
+    }
+    
+    #realPage.fade-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    #realPage h1 {
+      text-align: center;
+      color: #00ff7a;
+      margin-bottom: 40px;
+      text-shadow: 0 0 10px #00ff7a;
+      font-size: 3rem;
+      animation: textGlow 2s infinite alternate;
+    }
+    
+    @keyframes textGlow {
+      0% { text-shadow: 0 0 10px #00ff7a; }
+      100% { text-shadow: 0 0 20px #00ff7a, 0 0 30px #00ff7a; }
+    }
+    
+    .item {
+      margin-bottom: 25px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    
+    .item.fade-in {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    
+    .item h2 {
+      margin: 0 15px 0 0;
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: #66ff99;
+      flex: 1 1 150px;
+      min-width: 150px;
+      text-shadow: 0 0 5px #66ff99;
+    }
+    .item a {
+      color: #55cc77;
+      text-decoration: none;
+      word-break: break-word;
+      border-bottom: 1px dashed #55cc77;
+      font-size: 1.1rem;
+      flex: 1 1 auto;
+      transition: all 0.3s ease;
+    }
+    .item a:hover {
+      color: #00ff7a;
+      border-bottom: 1px solid #00ff7a;
+      text-shadow: 0 0 8px #00ff7a;
+    }
+
+    /* Copy button */
+    .copy-btn {
+      background: #ff0000;
+      border: none;
+      color: white;
+      padding: 5px 10px;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 4px;
+      user-select: none;
+      flex-shrink: 0;
+      box-shadow:
+        0 0 5px #ff0000,
+        0 0 10px #ff4d4d;
+      transition: background 0.3s, transform 0.2s;
+    }
+    .copy-btn:hover {
+      background: #cc0000;
+      transform: scale(1.05);
+      box-shadow: 0 0 10px #ff0000, 0 0 20px #ff4d4d;
+    }
+    .copy-btn:active {
+      background: #990000;
+      transform: scale(0.95);
+    }
+
+    /* Footer */
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: black;
+      text-align: center;
+      padding: 12px 0;
+      font-weight: 900;
+      font-size: 24px;
+      color: #ff0000;
+      text-shadow:
+        0 0 8px #ff0000,
+        0 0 20px #ff1a1a,
+        0 0 30px #ff4d4d;
+      z-index: 20;
+      user-select: none;
+      letter-spacing: 3px;
+      opacity: 0;
+      transition: opacity 1s ease;
+      animation: footerGlow 3s infinite alternate;
+    }
+    
+    @keyframes footerGlow {
+      0% { text-shadow: 0 0 8px #ff0000, 0 0 20px #ff1a1a, 0 0 30px #ff4d4d; }
+      100% { text-shadow: 0 0 12px #ff0000, 0 0 25px #ff1a1a, 0 0 40px #ff4d4d; }
+    }
+    
+    footer.fade-in {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loader" role="alert" aria-live="assertive" aria-busy="true" aria-label="Loading content, please wait">
+    <div class="spinner"></div>
+    LOADING...
+  </div>
+
+  <!-- Matrix Background Canvas -->
+  <canvas id="matrix"></canvas>
+
+  <!-- Real Page Content -->
+  <div id="realPage" tabindex="0" aria-label="Download links">
+    <h1>RAT DOWNLOADR</h1>
+    <div class="item">
+      <h2>SYSTEM HACKER</h2>
+      <a href="https://example.com/1" target="_blank" rel="noopener noreferrer">https://example.com/1</a>
+      <button class="copy-btn" data-url="https://example.com/1" aria-label="Copy URL for Title 1">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 2</h2>
+      <a href="https://example.com/2" target="_blank" rel="noopener noreferrer">https://example.com/2</a>
+      <button class="copy-btn" data-url="https://example.com/2" aria-label="Copy URL for Title 2">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 3</h2>
+      <a href="https://example.com/3" target="_blank" rel="noopener noreferrer">https://example.com/3</a>
+      <button class="copy-btn" data-url="https://example.com/3" aria-label="Copy URL for Title 3">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 4</h2>
+      <a href="https://example.com/4" target="_blank" rel="noopener noreferrer">https://example.com/4</a>
+      <button class="copy-btn" data-url="https://example.com/4" aria-label="Copy URL for Title 4">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 5</h2>
+      <a href="https://example.com/5" target="_blank" rel="noopener noreferrer">https://example.com/5</a>
+      <button class="copy-btn" data-url="https://example.com/5" aria-label="Copy URL for Title 5">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 6</h2>
+      <a href="https://example.com/6" target="_blank" rel="noopener noreferrer">https://example.com/6</a>
+      <button class="copy-btn" data-url="https://example.com/6" aria-label="Copy URL for Title 6">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 7</h2>
+      <a href="https://example.com/7" target="_blank" rel="noopener noreferrer">https://example.com/7</a>
+      <button class="copy-btn" data-url="https://example.com/7" aria-label="Copy URL for Title 7">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 8</h2>
+      <a href="https://example.com/8" target="_blank" rel="noopener noreferrer">https://example.com/8</a>
+      <button class="copy-btn" data-url="https://example.com/8" aria-label="Copy URL for Title 8">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 9</h2>
+      <a href="https://example.com/9" target="_blank" rel="noopener noreferrer">https://example.com/9</a>
+      <button class="copy-btn" data-url="https://example.com/9" aria-label="Copy URL for Title 9">Copy</button>
+    </div>
+    <div class="item">
+      <h2>Title 10</h2>
+      <a href="https://example.com/10" target="_blank" rel="noopener noreferrer">https://example.com/10</a>
+      <button class="copy-btn" data-url="https://example.com/10" aria-label="Copy URL for Title 10">Copy</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>SYSTEM HACKZ</footer>
+
+  <script>
+    // Show real page after 5 seconds, hide loader with smooth animations
+    window.onload = () => {
+      // Start matrix animation immediately
+      startMatrix();
+      
+      setTimeout(() => {
+        // Start the transition sequence
+        const loader = document.getElementById('loader');
+        const matrix = document.getElementById('matrix');
+        const realPage = document.getElementById('realPage');
+        const footer = document.querySelector('footer');
+        const items = document.querySelectorAll('.item');
+        
+        // Step 1: Fade out loader
+        loader.classList.add('fade-out');
+        
+        // Step 2: After loader fades, show matrix and page
+        setTimeout(() => {
+          loader.style.display = 'none';
+          matrix.style.display = 'block';
+          realPage.style.display = 'block';
+          footer.style.display = 'block';
+          
+          // Step 3: Fade in matrix background
+          setTimeout(() => {
+            matrix.classList.add('fade-in');
+            
+            // Step 4: Fade in main content
+            setTimeout(() => {
+              realPage.classList.add('fade-in');
+              footer.classList.add('fade-in');
+              
+              // Step 5: Stagger fade in for items
+              items.forEach((item, index) => {
+                setTimeout(() => {
+                  item.classList.add('fade-in');
+                }, index * 100); // 100ms delay between each item
+              });
+            }, 300);
+          }, 200);
+        }, 1000); // Wait for loader fade out to complete
+      }, 5000);
+
+      // Copy button event delegation
+      document.body.addEventListener('click', e => {
+        if(e.target.classList.contains('copy-btn')) {
+          const url = e.target.getAttribute('data-url');
+          if(!url) return;
+          navigator.clipboard.writeText(url).then(() => {
+            const originalText = e.target.textContent;
+            e.target.textContent = 'Copied!';
+            e.target.style.background = '#00ff7a';
+            e.target.style.boxShadow = '0 0 10px #00ff7a, 0 0 20px #00ff7a';
+            setTimeout(() => {
+              e.target.textContent = originalText;
+              e.target.style.background = '#ff0000';
+              e.target.style.boxShadow = '0 0 5px #ff0000, 0 0 10px #ff4d4d';
+            }, 1500);
+          }).catch(() => {
+            alert('Copy failed. Please copy manually.');
+          });
+        }
+      });
+    }
+
+    // Matrix animation code
+    function startMatrix() {
+      const canvas = document.getElementById('matrix');
+      const ctx = canvas.getContext('2d');
+
+      // Set canvas to full screen
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      // Characters to show - Matrix style Katakana + numbers + letters
+      const chars = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズヅブプエェケセテネヘメヨョレヲゲゼデベペヴアイウエオ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+      const fontSize = 18;
+      const columns = Math.floor(canvas.width / fontSize);
+      const drops = [];
+
+      for (let i = 0; i < columns; i++) {
+        drops[i] = Math.random() * canvas.height;
+      }
+
+      function draw() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#00ff7a';
+        ctx.font = fontSize + 'px monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars.charAt(Math.floor(Math.random() * chars.length));
+          ctx.fillText(text, i * fontSize, drops[i]);
+
+          if (drops[i] > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i] += fontSize;
+        }
+      }
+
+      setInterval(draw, 50);
+    }
+  </script>
+</body>
+</html>
